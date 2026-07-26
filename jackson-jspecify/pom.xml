@@ -13,6 +13,7 @@
 
   <name>jackson-jspecify</name>
   <description>Runtime enforcement of JSpecify nullability for Jackson 3.</description>
+  <url>https://github.com/haisi/jackson-jspecify/tree/main/jackson-jspecify</url>
 
   <dependencies>
     <dependency>

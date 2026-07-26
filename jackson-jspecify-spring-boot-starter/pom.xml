@@ -13,6 +13,7 @@
 
   <name>jackson-jspecify-spring-boot-starter</name>
   <description>Spring Boot autoconfiguration that registers jackson-jspecify with zero user configuration.</description>
+  <url>https://github.com/haisi/jackson-jspecify/tree/main/jackson-jspecify-spring-boot-starter</url>
 
   <dependencies>
     <dependency>
