@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jackson-jspecify — JSpecify nullability for Jackson 3</title>
+<meta name="description" content="Runtime enforcement of JSpecify nullability for Jackson 3: a reference type is non-null by default, nullable only when annotated @Nullable, enforced at deserialization time.">
+<link rel="canonical" href="https://haisi.github.io/jackson-jspecify/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f5f6f'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f7f8f8;
+    --surface: #ffffff;
+    --ink: #182024;
+    --ink-soft: #4c5760;
+    --line: #dbe0e3;
+    --accent: #2f5f6f;
+    --accent-ink: #ffffff;
+    --code-bg: #eef1f2;
+    --code-ink: #1c2528;
+    --shadow: 0 1px 2px rgba(24, 32, 36, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101315;
+      --surface: #161c1e;
+      --ink: #e8ecee;
+      --ink-soft: #a9b3b7;
+      --line: #293034;
+      --accent: #6bafc2;
+      --accent-ink: #08131a;
+      --code-bg: #0e1416;
+      --code-ink: #d9e2e5;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); }
+
+  header.hero {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 4.5rem 1.5rem 2.5rem;
+    text-align: center;
+  }
+
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    margin-bottom: 1.25rem;
+  }
+
+  header.hero h1 {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.75rem;
+    text-wrap: balance;
+  }
+
+  header.hero p.tagline {
+    color: var(--ink-soft);
+    max-width: 46ch;
+    margin: 0 auto;
+    font-size: 1.05rem;
+  }
+
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 1.5rem 0 0;
+  }
+  .badges img { height: 20px; display: block; }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 1.5rem 5rem;
+  }
+
+  section { margin: 3rem 0; }
+
+  h2 {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0 0 0.9rem;
+  }
+
+  p { max-width: 68ch; }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.92rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.4rem 0.7rem;
+    border-bottom: 1px solid var(--line);
+  }
+  th { color: var(--ink-soft); font-weight: 600; }
+  td code, th code { font-size: 0.9em; }
+
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 1rem 1.1rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    border: 1px solid var(--line);
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  p code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.88em; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .card h3 {
+    font-size: 0.95rem;
+    margin: 0 0 0.4rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .card p { margin: 0; font-size: 0.92rem; color: var(--ink-soft); }
+
+  footer {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+  }
+  footer a { color: var(--ink-soft); }
+  footer a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="mark" aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 12.5l5 5L20 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <h1>jackson-jspecify</h1>
+  <p class="tagline">
+    JSpecify becomes the single source of truth for nullability in your Jackson 3 DTOs —
+    no more <code>@NotNull</code> or <code>@JsonProperty(required = true)</code> duplicating what
+    JSpecify already says.
+  </p>
+  <div class="badges">
+    <a href="https://github.com/haisi/jackson-jspecify/actions/workflows/ci.yml"><img src="https://github.com/haisi/jackson-jspecify/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+    <a href="https://central.sonatype.com/artifact/li.selman.jackson-jspecify/jackson-jspecify"><img src="https://img.shields.io/maven-central/v/li.selman.jackson-jspecify/jackson-jspecify.svg" alt="Maven Central version"></a>
+    <a href="https://javadoc.io/doc/li.selman.jackson-jspecify/jackson-jspecify"><img src="https://javadoc.io/badge2/li.selman.jackson-jspecify/jackson-jspecify/javadoc.svg" alt="Javadoc"></a>
+    <a href="https://coveralls.io/github/haisi/jackson-jspecify?branch=main"><img src="https://coveralls.io/repos/github/haisi/jackson-jspecify/badge.svg?branch=main" alt="Coverage Status"></a>
+    <a href="https://github.com/haisi/jackson-jspecify/blob/main/LICENSE"><img src="https://img.shields.io/github/license/haisi/jackson-jspecify" alt="License"></a>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>The problem</h2>
+    <p>
+      Your DTOs already say which fields are nullable — JSpecify's <code>@Nullable</code> is right
+      there in the source. But Jackson doesn't know about it, so you either duplicate the contract
+      with <code>@JsonProperty(required = true)</code> everywhere, or you skip validation entirely
+      and find out about a missing field three layers deep in production.
+    </p>
+  </section>
+
+  <section>
+    <h2>What it does</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Enforces</h3>
+        <p>A required property that's missing or explicitly <code>null</code> fails deserialization with a standard Jackson exception.</p>
+      </div>
+      <div class="card">
+        <h3>Recurses</h3>
+        <p><code>List</code>/<code>Set</code>, <code>Map</code> keys and values, arrays, and nested generics are validated to arbitrary depth.</p>
+      </div>
+      <div class="card">
+        <h3>Stays out of the way</h3>
+        <p>Two Jackson extension points, no forked deserialization. Explicit <code>@JsonProperty</code> config always wins.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Nullability semantics</h2>
+    <table>
+      <tr><th>Declaration</th><th>Meaning</th></tr>
+      <tr><td><code>String username</code></td><td>required</td></tr>
+      <tr><td><code>@Nullable String username</code></td><td>optional</td></tr>
+      <tr><td><code>List&lt;String&gt;</code></td><td>required list, non-null elements</td></tr>
+      <tr><td><code>List&lt;@Nullable String&gt;</code></td><td>required list, nullable elements</td></tr>
+      <tr><td><code>@Nullable List&lt;String&gt;</code></td><td>nullable list, non-null elements</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Usage</h2>
+    <p>Add the dependency (see the <a href="https://github.com/haisi/jackson-jspecify/releases">latest release</a> for the version):</p>
+    <pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;li.selman.jackson-jspecify&lt;/groupId&gt;
+    &lt;artifactId&gt;jackson-jspecify&lt;/artifactId&gt;
+    &lt;version&gt;VERSION&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+    <pre><code>JsonMapper mapper = JsonMapper.builder()
+        .addModule(new JSpecifyModule())
+        .build();</code></pre>
+    <p>Using Spring Boot 4? Add <code>jackson-jspecify-spring-boot-starter</code> instead — zero
+      configuration, the auto-configured <code>JsonMapper</code> just enforces it.</p>
+    <p>Full walkthrough, precedence rules, and the Spring Boot starter are in the
+      <a href="https://github.com/haisi/jackson-jspecify#readme">README</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <a href="https://github.com/haisi/jackson-jspecify">GitHub</a>
+  <a href="https://central.sonatype.com/artifact/li.selman.jackson-jspecify/jackson-jspecify">Maven Central</a>
+  <a href="https://javadoc.io/doc/li.selman.jackson-jspecify/jackson-jspecify">Javadoc</a>
+  <a href="tests/">Test report</a>
+  <a href="coverage/">Test coverage</a>
+  <a href="https://github.com/haisi/jackson-jspecify/blob/main/LICENSE">Apache-2.0</a>
+  <a href="https://github.com/haisi/jackson-jspecify/issues">Issues</a>
+</footer>
+
+</body>
+</html>
