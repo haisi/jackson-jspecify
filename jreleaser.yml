@@ -1,0 +1,44 @@
+project:
+  name: jackson-jspecify
+  description: Runtime enforcement of JSpecify nullability for Jackson 3
+  longDescription: |
+    jackson-jspecify makes JSpecify the single source of truth for nullability in Jackson 3 DTOs:
+    a reference type is non-null by default, nullable only when annotated @Nullable, and the
+    resulting object graph is validated against that contract at deserialization time - no more
+    @NotNull or @JsonProperty(required = true) duplicating what JSpecify already says. Ships as a
+    core Jackson module plus a zero-configuration Spring Boot 4 starter.
+  links:
+    homepage: https://github.com/haisi/jackson-jspecify
+  authors:
+    - Hasan Selman Kara
+  license: Apache-2.0
+  inceptionYear: "2026"
+  languages:
+    java:
+      groupId: li.selman.jackson-jspecify
+      version: "21"
+
+release:
+  github:
+    owner: haisi
+    name: jackson-jspecify
+    overwrite: true
+    changelog:
+      formatted: ALWAYS
+      preset: conventional-commits
+
+signing:
+  active: ALWAYS
+  pgp:
+    armored: true
+
+deploy:
+  maven:
+    mavenCentral:
+      sonatype:
+        active: ALWAYS
+        url: https://central.sonatype.com/api/v1/publisher
+        stagingRepositories:
+          - jackson-jspecify/target/staging-deploy
+          - jackson-jspecify-spring-boot-starter/target/staging-deploy
+        applyMavenCentralRules: true
