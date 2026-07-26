@@ -7,4 +7,7 @@
  * {@link li.selman.jackson.jspecify.spi}, so this integration never hardcodes JSpecify beyond its
  * default {@link li.selman.jackson.jspecify.spi.JSpecifyNullabilityInspector}.
  */
+@NullMarked
 package li.selman.jackson.jspecify;
+
+import org.jspecify.annotations.NullMarked;

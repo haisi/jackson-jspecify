@@ -13,6 +13,9 @@ class JSpecifyNullabilityInspectorTest {
 
     private final JSpecifyNullabilityInspector inspector = new JSpecifyNullabilityInspector();
 
+    // These fields are only ever read via reflection (getDeclaredField) to inspect their declared
+    // AnnotatedType, never actually assigned - no initializer needed for that purpose.
+    @SuppressWarnings("NullAway.Init")
     static class Fields {
         String required;
 

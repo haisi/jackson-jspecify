@@ -37,6 +37,8 @@ class JSpecifyModulePropertyTest {
         }
     }
 
+    // Populated by Jackson via reflection, not any constructor NullAway can see.
+    @SuppressWarnings("NullAway.Init")
     static class UserBean {
         private String username;
         private @Nullable String nickname;
@@ -56,6 +58,13 @@ class JSpecifyModulePropertyTest {
         public void setNickname(@Nullable String nickname) {
             this.nickname = nickname;
         }
+    }
+
+    /** Public fields, no getters/setters - Jackson's field-based property access. */
+    @SuppressWarnings("NullAway.Init")
+    static class UserFields {
+        public String username;
+        public @Nullable String nickname;
     }
 
     @Test
@@ -120,5 +129,26 @@ class JSpecifyModulePropertyTest {
 
         UserBean b = mapper.readValue("{\"username\":\"ada\",\"nickname\":null}", UserBean.class);
         assertThat(b.getNickname()).isNull();
+    }
+
+    @Test
+    void fields_missingRequiredFails() {
+        assertThatThrownBy(() -> mapper.readValue("{\"nickname\":\"a\"}", UserFields.class))
+                .isInstanceOf(MismatchedInputException.class);
+    }
+
+    @Test
+    void fields_nullRequiredFails() {
+        assertThatThrownBy(() -> mapper.readValue("{\"username\":null,\"nickname\":\"a\"}", UserFields.class))
+                .isInstanceOf(InvalidNullException.class);
+    }
+
+    @Test
+    void fields_nullableMissingAndNullSucceed() {
+        UserFields a = mapper.readValue("{\"username\":\"ada\"}", UserFields.class);
+        assertThat(a.nickname).isNull();
+
+        UserFields b = mapper.readValue("{\"username\":\"ada\",\"nickname\":null}", UserFields.class);
+        assertThat(b.nickname).isNull();
     }
 }

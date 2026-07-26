@@ -6,6 +6,7 @@ import java.lang.reflect.AnnotatedType;
 import java.util.Objects;
 import java.util.Optional;
 import li.selman.jackson.jspecify.spi.NullabilityInspector;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.core.Version;
 import tools.jackson.databind.AnnotationIntrospector;
 import tools.jackson.databind.cfg.MapperConfig;
@@ -47,6 +48,12 @@ public final class JSpecifyAnnotationIntrospector extends AnnotationIntrospector
         return Version.unknownVersion();
     }
 
+    // Jackson's own AnnotationIntrospector declares these two return types as plain Boolean /
+    // JsonSetter.Value with no @Nullable NullAway can see, even though returning null is Jackson's
+    // own documented "no opinion, ask the next introspector" convention for both hooks (that's
+    // exactly what "null == null ? null : ..." expresses below). Not a real nullness bug -
+    // NullAway just has no way to know Jackson's own contract here.
+    @SuppressWarnings("NullAway")
     @Override
     public Boolean hasRequiredMarker(MapperConfig<?> config, AnnotatedMember member) {
         Boolean nullable = isNullable(member);
@@ -66,6 +73,7 @@ public final class JSpecifyAnnotationIntrospector extends AnnotationIntrospector
      * configuration marked optional still reject {@code null} because JSpecify alone considered it
      * required. Asking the resolved chain keeps both hooks answering with the same verdict.
      */
+    @SuppressWarnings("NullAway") // see the comment on hasRequiredMarker above
     @Override
     public JsonSetter.Value findSetterInfo(MapperConfig<?> config, Annotated annotated) {
         if (!(annotated instanceof AnnotatedMember member)) {
@@ -79,7 +87,7 @@ public final class JSpecifyAnnotationIntrospector extends AnnotationIntrospector
      * Returns whether {@code member}'s own declared type is nullable, or {@code null} if the member
      * is a primitive and should be left entirely alone.
      */
-    private Boolean isNullable(AnnotatedMember member) {
+    private @Nullable Boolean isNullable(AnnotatedMember member) {
         AnnotatedType type = AnnotatedTypes.rootTypeOf(member);
         Class<?> rawType = AnnotatedTypes.rawClassOf(type);
         if (rawType.isPrimitive()) {

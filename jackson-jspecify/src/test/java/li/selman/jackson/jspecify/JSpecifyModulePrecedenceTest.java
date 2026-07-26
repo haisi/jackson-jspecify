@@ -28,7 +28,8 @@ class JSpecifyModulePrecedenceTest {
     record ExplicitlyOptionalDespiteNonNull(
             @JsonProperty(isRequired = OptBoolean.FALSE) String username, String email) {}
 
-    record ExplicitlyRequiredDespiteNullable(@JsonProperty(required = true) @Nullable String username) {}
+    record ExplicitlyRequiredDespiteNullable(
+            @JsonProperty(required = true) @Nullable String username) {}
 
     static class Ctor {
         final @Nullable String value;

@@ -53,35 +53,56 @@
   </distributionManagement>
 
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <assertj.version>3.27.3</assertj.version>
+    <checkstyle-tool.version>13.8.0</checkstyle-tool.version>
+
+    <!--
+      Quality gates below (qa profile): Spotless, Checkstyle, Error Prone/NullAway, JaCoCo,
+      surefire-report. All isolated behind the qa profile (active unless -Dquick) so local
+      iteration can skip them; verify runs them all.
+    -->
+    <checkstyle.version>3.6.0</checkstyle.version>
+    <error-prone-core.version>2.50.0</error-prone-core.version>
+    <!-- Property through which additional Error Prone flags can be appended without editing this file. -->
+    <error-prone.patch-args/>
+    <jackson-bom.version>3.2.1</jackson-bom.version>
+    <jacoco-maven-plugin.version>0.8.15</jacoco-maven-plugin.version>
 
     <jspecify.version>1.0.0</jspecify.version>
-    <jackson-bom.version>3.2.1</jackson-bom.version>
-    <spring-boot.version>4.1.0</spring-boot.version>
     <junit.version>6.1.2</junit.version>
-    <assertj.version>3.27.3</assertj.version>
 
-    <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
-    <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
-    <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
+    <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+    <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
     <maven-javadoc-plugin.version>3.11.2</maven-javadoc-plugin.version>
-    <spotless-maven-plugin.version>2.44.5</spotless-maven-plugin.version>
+    <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
+    <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
+    <maven-surefire-report-plugin.version>3.5.6</maven-surefire-report-plugin.version>
+    <maven.compiler.release>21</maven.compiler.release>
+    <nohttp-checkstyle.version>0.0.11</nohttp-checkstyle.version>
+    <nullaway.version>0.13.7</nullaway.version>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <spotless-maven-plugin.version>3.8.0</spotless-maven-plugin.version>
+    <spring-boot.version>4.1.0</spring-boot.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+
       <dependency>
-        <groupId>li.selman.jackson-jspecify</groupId>
-        <artifactId>jackson-jspecify</artifactId>
-        <version>${project.version}</version>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>${junit.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
 
       <dependency>
-        <groupId>org.jspecify</groupId>
-        <artifactId>jspecify</artifactId>
-        <version>${jspecify.version}</version>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-dependencies</artifactId>
+        <version>${spring-boot.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
 
       <!--
@@ -99,21 +120,16 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
-
       <dependency>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-dependencies</artifactId>
-        <version>${spring-boot.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
+        <groupId>li.selman.jackson-jspecify</groupId>
+        <artifactId>jackson-jspecify</artifactId>
+        <version>${project.version}</version>
       </dependency>
 
       <dependency>
-        <groupId>org.junit</groupId>
-        <artifactId>junit-bom</artifactId>
-        <version>${junit.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
+        <groupId>org.jspecify</groupId>
+        <artifactId>jspecify</artifactId>
+        <version>${jspecify.version}</version>
       </dependency>
 
       <dependency>
@@ -129,27 +145,49 @@
     <pluginManagement>
       <plugins>
         <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-compiler-plugin</artifactId>
-          <version>${maven-compiler-plugin.version}</version>
-        </plugin>
-        <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-surefire-plugin</artifactId>
-          <version>${maven-surefire-plugin.version}</version>
-        </plugin>
-        <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-source-plugin</artifactId>
-          <version>${maven-source-plugin.version}</version>
+          <!--
+            Full config lives here so both the qa profile (below) and any future consumer share
+            it; only the qa profile actually activates the plugin (see its <build><plugins>).
+          -->
+          <groupId>com.diffplug.spotless</groupId>
+          <artifactId>spotless-maven-plugin</artifactId>
+          <version>${spotless-maven-plugin.version}</version>
+          <configuration>
+            <java>
+              <!-- https://github.com/diffplug/spotless/tree/main/plugin-maven#java -->
+              <palantirJavaFormat>
+                <style>PALANTIR</style>
+              </palantirJavaFormat>
+              <removeUnusedImports/>
+              <formatAnnotations/>
+            </java>
+            <pom>
+              <!-- https://github.com/diffplug/spotless/tree/main/plugin-maven#maven-pom -->
+              <sortPom>
+                <!-- https://github.com/Ekryd/sortpom/wiki/Parameters -->
+                <nrOfIndentSpace>2</nrOfIndentSpace>
+                <encoding>${project.build.sourceEncoding}</encoding>
+                <predefinedSortOrder>recommended_2008_06</predefinedSortOrder>
+                <sortDependencies>scope,groupId,artifactId</sortDependencies>
+                <sortDependencyExclusions>groupId,artifactId</sortDependencyExclusions>
+                <sortModules>true</sortModules>
+                <sortPlugins>groupId,artifactId</sortPlugins>
+                <sortProperties>true</sortProperties>
+              </sortPom>
+            </pom>
+          </configuration>
           <executions>
             <execution>
-              <id>attach-sources</id>
               <goals>
-                <goal>jar-no-fork</goal>
+                <goal>check</goal>
               </goals>
             </execution>
           </executions>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>${maven-compiler-plugin.version}</version>
         </plugin>
         <plugin>
           <groupId>org.apache.maven.plugins</groupId>
@@ -169,29 +207,22 @@
           </executions>
         </plugin>
         <plugin>
-          <groupId>com.diffplug.spotless</groupId>
-          <artifactId>spotless-maven-plugin</artifactId>
-          <version>${spotless-maven-plugin.version}</version>
-          <configuration>
-            <java>
-              <palantirJavaFormat></palantirJavaFormat>
-              <removeUnusedImports></removeUnusedImports>
-              <formatAnnotations></formatAnnotations>
-              <importOrder></importOrder>
-            </java>
-            <pom>
-              <sortPom>
-                <predefinedSortOrder>recommended_2008_06</predefinedSortOrder>
-              </sortPom>
-            </pom>
-          </configuration>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-source-plugin</artifactId>
+          <version>${maven-source-plugin.version}</version>
           <executions>
             <execution>
+              <id>attach-sources</id>
               <goals>
-                <goal>check</goal>
+                <goal>jar-no-fork</goal>
               </goals>
             </execution>
           </executions>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>${maven-surefire-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -199,31 +230,273 @@
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-compiler-plugin</artifactId>
+        <artifactId>maven-deploy-plugin</artifactId>
+        <version>${maven-deploy-plugin.version}</version>
       </plugin>
       <plugin>
+        <!-- Runs the tests themselves - kept active in every profile, including -Dquick. -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <groupId>com.diffplug.spotless</groupId>
-        <artifactId>spotless-maven-plugin</artifactId>
       </plugin>
     </plugins>
   </build>
 
   <profiles>
     <profile>
+      <!--
+      All quality-gate plugins live here instead of in <build><plugins>, so that running with
+      -Dquick (which deactivates this profile, see its activation below) skips every one of them
+      and falls back to a bare `javac` compile plus tests - handy while iterating locally.
+      Active by default; add -Dquick to disable it, e.g. `./mvnw verify -Dquick`.
+      -->
+      <id>qa</id>
+      <activation>
+        <property>
+          <name>!quick</name>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <!-- Full config declared in pluginManagement above; this activates it. -->
+            <groupId>com.diffplug.spotless</groupId>
+            <artifactId>spotless-maven-plugin</artifactId>
+          </plugin>
+
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-checkstyle-plugin</artifactId>
+            <version>${checkstyle.version}</version>
+            <configuration>
+              <checkstyleRules>
+                <module name="Checker">
+                  <!-- Flags plain http:// URLs (should be https://) in every scanned file. -->
+                  <module name="io.spring.nohttp.checkstyle.check.NoHttpCheck"/>
+                  <!-- We only enable rules that are not enforced by Error Prone or automatically
+                  corrected through application of the Palantir Java Format. -->
+                  <module name="TreeWalker">
+                    <module name="IllegalImport">
+                      <!-- illegalClasses takes a single comma-separated list; with regexp=true
+                      each entry is matched as a regular expression against the import. -->
+                      <property name="regexp" value="true"/>
+                      <property name="illegalClasses" value="                                                 org\.jetbrains\.annotations\.CheckReturnValue,                                                 org\.jetbrains\.annotations\.VisibleForTesting,                                                 io\.micrometer\.core\.lang\.Nullable,                                                 javax\.annotation\.Nullable,                                                 org\.springframework\.lang\.Nullable,                                                 org\.testng\.AssertJUnit(\..*?)?"/>
+                      <!-- Instead, please use, respectively:
+                      `com.google.errorprone.annotations.CheckReturnValue`,
+                      `com.google.common.annotations.VisibleForTesting`,
+                      `org.jspecify.annotations.Nullable` (x3),
+                      `org.assertj.core.api.Assertions`. -->
+                    </module>
+                  </module>
+                </module>
+              </checkstyleRules>
+              <excludeGeneratedSources>true</excludeGeneratedSources>
+              <failOnViolation>true</failOnViolation>
+              <includeTestSourceDirectory>true</includeTestSourceDirectory>
+              <resourceIncludes>**/*</resourceIncludes>
+            </configuration>
+            <dependencies>
+              <dependency>
+                <groupId>com.puppycrawl.tools</groupId>
+                <artifactId>checkstyle</artifactId>
+                <version>${checkstyle-tool.version}</version>
+              </dependency>
+              <dependency>
+                <groupId>io.spring.nohttp</groupId>
+                <artifactId>nohttp-checkstyle</artifactId>
+                <version>${nohttp-checkstyle.version}</version>
+              </dependency>
+            </dependencies>
+            <executions>
+              <execution>
+                <id>run-checkstyle</id>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+
+          <plugin>
+            <!--
+            Only declared here (not in the base build): with this profile inactive (-Dquick),
+            Maven still compiles via its default lifecycle binding, using
+            maven.compiler.release/project.build.sourceEncoding from <properties> - just without
+            Error Prone, NullAway, or -Werror slowing the compile down.
+            -->
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>${maven-compiler-plugin.version}</version>
+            <configuration>
+              <encoding>UTF-8</encoding>
+              <compilerArgs combine.children="append">
+                <!-- https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html -->
+                <!--
+                Enable all warnings. We turn off:
+                - 'serial' because we don't use Java serialization
+                - 'processing' because it complains about every annotation
+                -->
+                <arg>-Xlint:all,-serial,-processing,-varargs</arg>
+                <!-- Terminate compilation when *warnings* occur -->
+                <arg>-Werror</arg>
+
+                <!--
+                Error Prone config: https://errorprone.info/docs/flags
+                Mainly based on: https://github.com/PicnicSupermarket/error-prone-support/blob/master/pom.xml
+                -->
+                <arg>
+                  -Xplugin:ErrorProne -Xep:Var:ERROR -Xep:StringSplitter:OFF
+                  <!--
+                  NullAway config: https://github.com/uber/NullAway/wiki/Configuration
+                  -->
+                  -XepOpt:NullAway:AnnotatedPackages=li.selman.jackson.jspecify
+                  <!--
+                  Calling .get() on an Optional value that hasn't been previously tested with
+                  Optional.isPresent(...) results in an error.
+                  https://github.com/uber/NullAway/wiki/Configuration#optional-emptiness-check
+                  -->
+                  -XepOpt:NullAway:CheckOptionalEmptiness=true
+
+                  -XepOpt:IdentifierName:AllowInitialismsInTypeName=true
+                  -XepOpt:InlineMe:SkipInliningsWithComments=false
+                  <!-- https://github.com/google/error-prone/issues/2910 -->
+                  -XepOpt:Nullness:Conservative=false
+                  <!-- We don't target JDK 8. -->
+                  -Xep:Java8ApiChecker:OFF
+                  <!-- We don't target Android. -->
+                  -Xep:StaticOrDefaultInterfaceMethod:OFF
+                  <!-- We generally discourage `var` use. -->
+                  -Xep:Varifier:OFF
+                  <!-- Yoda conditions are not always more readable than the alternative. -->
+                  -Xep:YodaCondition:OFF
+                  -XepOpt:CheckReturnValue:CheckAllConstructors=true
+                  <!-- Append additional custom arguments. -->
+                  ${error-prone.patch-args}
+                </arg>
+                <!--
+                The Error Prone plugin makes certain assumptions about the state of the AST at the
+                moment it is invoked. Those assumptions require the `simple` compile policy. This
+                flag may be dropped after resolution of https://bugs.openjdk.java.net/browse/JDK-8155674.
+                -->
+                <arg>-XDcompilePolicy=simple</arg>
+                <!--
+                Similarly, Error Prone requires that flow analysis has been performed, e.g. to
+                determine whether variables are effectively final. This flag may be dropped if it
+                ever becomes the default. See https://bugs.openjdk.org/browse/JDK-8134117.
+                -->
+                <arg>--should-stop=ifError=FLOW</arg>
+                <!--
+                Required by Error Prone on JDK 21 whenever TYPE_USE annotations (like JSpecify's
+                @Nullable) are present - without it, javac fails with "-XDaddTypeAnnotationsToSymbol=true
+                is required by Error Prone on JDK 21" as soon as such an annotation shows up.
+                -->
+                <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
+              </compilerArgs>
+              <annotationProcessorPaths>
+                <!--
+                - Analyses AST to spot bugs: https://errorprone.info/bugpatterns
+                - Install IJ plugin: https://plugins.jetbrains.com/plugin/7349-error-prone-compiler
+                -->
+                <path>
+                  <groupId>com.google.errorprone</groupId>
+                  <artifactId>error_prone_core</artifactId>
+                  <version>${error-prone-core.version}</version>
+                </path>
+                <!--
+                - Helps eliminate NullPointerExceptions; requires Error Prone.
+                See: https://github.com/uber/NullAway/wiki
+                -->
+                <path>
+                  <groupId>com.uber.nullaway</groupId>
+                  <artifactId>nullaway</artifactId>
+                  <version>${nullaway.version}</version>
+                </path>
+              </annotationProcessorPaths>
+            </configuration>
+          </plugin>
+
+          <plugin>
+            <!--
+            Renders the surefire-reports XML (already written by the `test` phase) as a browsable
+            HTML test report at target/site/tests/index.html, published to the website by
+            .github/workflows/pages.yml.
+            -->
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-report-plugin</artifactId>
+            <version>${maven-surefire-report-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>generate-test-report</id>
+                <goals>
+                  <goal>report-only</goal>
+                </goals>
+                <phase>prepare-package</phase>
+                <configuration>
+                  <outputDirectory>${project.build.directory}/site/tests</outputDirectory>
+                  <outputName>index</outputName>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <version>${jacoco-maven-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>prepare-agent</id>
+                <goals>
+                  <goal>prepare-agent</goal>
+                </goals>
+              </execution>
+              <execution>
+                <id>report</id>
+                <goals>
+                  <goal>report</goal>
+                </goals>
+                <phase>test</phase>
+              </execution>
+              <execution>
+                <id>check</id>
+                <goals>
+                  <goal>check</goal>
+                </goals>
+                <phase>verify</phase>
+                <configuration>
+                  <rules>
+                    <rule>
+                      <element>BUNDLE</element>
+                      <limits>
+                        <limit>
+                          <counter>LINE</counter>
+                          <minimum>1.00</minimum>
+                        </limit>
+                        <limit>
+                          <counter>BRANCH</counter>
+                          <minimum>1.00</minimum>
+                        </limit>
+                      </limits>
+                    </rule>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
       <id>release</id>
       <build>
         <plugins>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-source-plugin</artifactId>
+            <artifactId>maven-javadoc-plugin</artifactId>
           </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-javadoc-plugin</artifactId>
+            <artifactId>maven-source-plugin</artifactId>
           </plugin>
         </plugins>
       </build>

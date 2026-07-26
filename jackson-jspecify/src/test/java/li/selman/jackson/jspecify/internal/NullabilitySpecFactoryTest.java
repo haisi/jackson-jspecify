@@ -16,6 +16,9 @@ class NullabilitySpecFactoryTest {
 
     private final NullabilitySpecFactory factory = new NullabilitySpecFactory(JSpecifyNullabilityInspector.INSTANCE);
 
+    // These fields are only ever read via reflection (getDeclaredField) to inspect their declared
+    // AnnotatedType, never actually assigned - no initializer needed for that purpose.
+    @SuppressWarnings("NullAway.Init")
     static class Fields {
         List<String> listOfRequired;
         List<@Nullable String> listOfNullable;
@@ -42,6 +45,17 @@ class NullabilitySpecFactoryTest {
         Map<String, List<Set<String>>> deeplyNested;
 
         String plainScalar;
+
+        // A parameterized type that is none of List/Set/Collection, Map, or Optional - an
+        // arbitrary generic wrapper. Should fall back to SCALAR: its own contents (if it turns out
+        // to be a bean) validate independently when Jackson constructs it, same as any other
+        // nested bean type.
+        Box<String> customGeneric;
+    }
+
+    @SuppressWarnings("NullAway.Init")
+    static class Box<T> {
+        T value;
     }
 
     private NullabilitySpec specOf(String fieldName) throws NoSuchFieldException {
@@ -159,5 +173,12 @@ class NullabilitySpecFactoryTest {
         NullabilitySpec element = set.typeArguments().get(0);
         assertThat(element.shape()).isEqualTo(Shape.SCALAR);
         assertThat(element.nullable()).isFalse();
+    }
+
+    @Test
+    void anArbitraryGenericWrapperFallsBackToScalar() throws Exception {
+        NullabilitySpec spec = specOf("customGeneric");
+        assertThat(spec.shape()).isEqualTo(Shape.SCALAR);
+        assertThat(spec.typeArguments()).isEmpty();
     }
 }

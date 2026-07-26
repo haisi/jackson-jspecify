@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -28,8 +29,12 @@ class JSpecifyModuleContentValidationTest {
 
     record MapOfRequiredToNullable(Map<String, @Nullable Integer> counts) {}
 
+    // Array record components are otherwise flagged by Error Prone (no structural equals/hashCode);
+    // intentional here since arrays are one of the container shapes this library must validate.
+    @SuppressWarnings("ArrayRecordComponent")
     record ArrayOfRequired(String[] tags) {}
 
+    @SuppressWarnings("ArrayRecordComponent")
     record ArrayOfNullable(String @Nullable [] tags) {}
 
     record User(String name) {}
@@ -73,6 +78,12 @@ class JSpecifyModuleContentValidationTest {
     }
 
     @Test
+    void emptyArrayHasNothingToValidateAndSucceeds() {
+        ArrayOfRequired result = mapper.readValue("{\"tags\":[]}", ArrayOfRequired.class);
+        assertThat(result.tags()).isEmpty();
+    }
+
+    @Test
     void deeplyNestedMapOfListOfSetRejectsNullLeaf() {
         assertThatThrownBy(() -> mapper.readValue("{\"graph\":{\"a\":[[{\"name\":\"x\"},null]]}}", DeeplyNested.class))
                 .isInstanceOf(InvalidNullException.class);
@@ -81,7 +92,8 @@ class JSpecifyModuleContentValidationTest {
     @Test
     void deeplyNestedMapOfListOfSetAcceptsFullyPopulatedStructure() {
         DeeplyNested result = mapper.readValue("{\"graph\":{\"a\":[[{\"name\":\"x\"}]]}}", DeeplyNested.class);
-        assertThat(result.graph().get("a").get(0)).extracting(User::name).containsExactly("x");
+        List<Set<User>> value = Objects.requireNonNull(result.graph().get("a"));
+        assertThat(value.get(0)).extracting(User::name).containsExactly("x");
     }
 
     @Test

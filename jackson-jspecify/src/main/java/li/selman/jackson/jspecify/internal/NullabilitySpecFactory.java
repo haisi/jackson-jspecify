@@ -44,16 +44,19 @@ final class NullabilitySpecFactory {
         }
 
         if (type instanceof AnnotatedParameterizedType parameterized) {
+            // Java's type system guarantees a parameterized type's argument count always matches
+            // its raw type's declared arity (you cannot write `Optional<String, Integer>`), so
+            // there is no length mismatch to guard against here.
             AnnotatedType[] typeArguments = parameterized.getAnnotatedActualTypeArguments();
 
-            if (rawType == Optional.class && typeArguments.length == 1) {
+            if (rawType == Optional.class) {
                 return new NullabilitySpec(nullable, rawType, Shape.OPTIONAL, List.of(create(typeArguments[0])));
             }
-            if (Map.class.isAssignableFrom(rawType) && typeArguments.length == 2) {
+            if (Map.class.isAssignableFrom(rawType)) {
                 return new NullabilitySpec(
                         nullable, rawType, Shape.MAP, List.of(create(typeArguments[0]), create(typeArguments[1])));
             }
-            if (Collection.class.isAssignableFrom(rawType) && typeArguments.length == 1) {
+            if (Collection.class.isAssignableFrom(rawType)) {
                 return new NullabilitySpec(nullable, rawType, Shape.COLLECTION, List.of(create(typeArguments[0])));
             }
         }

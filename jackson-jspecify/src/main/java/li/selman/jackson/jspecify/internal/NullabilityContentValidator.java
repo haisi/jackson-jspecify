@@ -30,34 +30,34 @@ final class NullabilityContentValidator {
      */
     static void validateContents(
             Object value, NullabilitySpec spec, PropertyName propertyName, DeserializationContext ctxt) {
-        switch (spec.shape()) {
-            case SCALAR -> {}
-            case COLLECTION -> {
-                NullabilitySpec elementSpec = spec.typeArguments().get(0);
-                for (Object element : (Collection<?>) value) {
-                    validate(element, elementSpec, propertyName, ctxt);
-                }
+        // An if-else chain rather than a switch expression over Shape: javac compiles an exhaustive
+        // arrow-syntax switch over an enum to a lookup table with a synthetic, genuinely
+        // unreachable "no match" branch that JaCoCo still counts against branch coverage. A plain
+        // chain of reference comparisons doesn't generate that extra branch.
+        NullabilitySpec.Shape shape = spec.shape();
+        if (shape == NullabilitySpec.Shape.COLLECTION) {
+            NullabilitySpec elementSpec = spec.typeArguments().get(0);
+            for (Object element : (Collection<?>) value) {
+                validate(element, elementSpec, propertyName, ctxt);
             }
-            case MAP -> {
-                NullabilitySpec keySpec = spec.typeArguments().get(0);
-                NullabilitySpec valueSpec = spec.typeArguments().get(1);
-                for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
-                    validate(entry.getKey(), keySpec, propertyName, ctxt);
-                    validate(entry.getValue(), valueSpec, propertyName, ctxt);
-                }
+        } else if (shape == NullabilitySpec.Shape.MAP) {
+            NullabilitySpec keySpec = spec.typeArguments().get(0);
+            NullabilitySpec valueSpec = spec.typeArguments().get(1);
+            for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
+                validate(entry.getKey(), keySpec, propertyName, ctxt);
+                validate(entry.getValue(), valueSpec, propertyName, ctxt);
             }
-            case ARRAY -> {
-                NullabilitySpec elementSpec = spec.typeArguments().get(0);
-                int length = Array.getLength(value);
-                for (int i = 0; i < length; i++) {
-                    validate(Array.get(value, i), elementSpec, propertyName, ctxt);
-                }
+        } else if (shape == NullabilitySpec.Shape.ARRAY) {
+            NullabilitySpec elementSpec = spec.typeArguments().get(0);
+            int length = Array.getLength(value);
+            for (int i = 0; i < length; i++) {
+                validate(Array.get(value, i), elementSpec, propertyName, ctxt);
             }
-            case OPTIONAL -> {
-                NullabilitySpec contentSpec = spec.typeArguments().get(0);
-                ((Optional<?>) value).ifPresent(content -> validate(content, contentSpec, propertyName, ctxt));
-            }
+        } else if (shape == NullabilitySpec.Shape.OPTIONAL) {
+            NullabilitySpec contentSpec = spec.typeArguments().get(0);
+            ((Optional<?>) value).ifPresent(content -> validate(content, contentSpec, propertyName, ctxt));
         }
+        // else SCALAR: nothing to recurse into.
     }
 
     /** Validates {@code value} itself against {@code spec}, then recurses into its contents. */

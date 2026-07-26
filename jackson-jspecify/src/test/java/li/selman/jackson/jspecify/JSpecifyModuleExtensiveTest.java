@@ -21,6 +21,8 @@ class JSpecifyModuleExtensiveTest {
     private final JsonMapper mapper =
             JsonMapper.builder().addModule(new JSpecifyModule()).build();
 
+    // Populated by Jackson via reflection, not any constructor NullAway can see.
+    @SuppressWarnings("NullAway.Init")
     static class BaseUser {
         private String id;
 
@@ -52,6 +54,15 @@ class JSpecifyModuleExtensiveTest {
     record PersonWithOptionalAddress(String name, @Nullable Address address) {}
 
     record WithOptional(String name, Optional<String> nickname) {}
+
+    // A plain field, not a record component: Jackson's creator-parameter machinery has its own
+    // (unrelated to jackson-jspecify) FAIL_ON_NULL_FOR_PRIMITIVES-driven rejection of a missing
+    // primitive constructor argument, which would defeat the point of this test. Field/setter
+    // population is where "primitives are ignored" is actually observable - a missing field is
+    // simply never assigned, keeping its JVM default.
+    static class WithPrimitive {
+        public int count;
+    }
 
     @Test
     void inheritedRequiredPropertyIsEnforcedOnSubclass() {
@@ -99,6 +110,20 @@ class JSpecifyModuleExtensiveTest {
         assertThatThrownBy(() -> mapper.readValue(
                         "{\"name\":\"ada\",\"address\":{\"zip\":\"1\"}}", PersonWithOptionalAddress.class))
                 .isInstanceOf(MismatchedInputException.class);
+    }
+
+    @Test
+    void nestedDtoWithNullableFieldAcceptsAnExplicitNullValue() {
+        PersonWithOptionalAddress result =
+                mapper.readValue("{\"name\":\"ada\",\"address\":null}", PersonWithOptionalAddress.class);
+        assertThat(result.address()).isNull();
+    }
+
+    @Test
+    void primitivePropertiesAreIgnored() {
+        // Missing -> defaults to 0, no failure; primitives are outside JSpecify's model entirely.
+        WithPrimitive result = mapper.readValue("{}", WithPrimitive.class);
+        assertThat(result.count).isZero();
     }
 
     @Test
