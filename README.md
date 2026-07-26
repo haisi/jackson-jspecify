@@ -6,7 +6,7 @@
 [![Coverage Status](https://coveralls.io/repos/github/haisi/jackson-jspecify/badge.svg?branch=main)](https://coveralls.io/github/haisi/jackson-jspecify?branch=main)
 [![License](https://img.shields.io/github/license/haisi/jackson-jspecify)](LICENSE)
 
-Project website: <https://haisi.github.io/jackson-jspecify/>
+Project website: <https://selman.li/jackson-jspecify/>
 
 Runtime enforcement of [JSpecify](https://jspecify.dev) nullability for [Jackson 3](https://github.com/FasterXML/jackson).
 
