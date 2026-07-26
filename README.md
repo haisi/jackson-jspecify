@@ -3,7 +3,10 @@
 [![CI](https://github.com/haisi/jackson-jspecify/actions/workflows/ci.yml/badge.svg)](https://github.com/haisi/jackson-jspecify/actions/workflows/ci.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/li.selman.jackson-jspecify/jackson-jspecify)](https://central.sonatype.com/artifact/li.selman.jackson-jspecify/jackson-jspecify)
 [![javadoc](https://javadoc.io/badge2/li.selman.jackson-jspecify/jackson-jspecify/javadoc.svg)](https://javadoc.io/doc/li.selman.jackson-jspecify/jackson-jspecify)
+[![Coverage Status](https://coveralls.io/repos/github/haisi/jackson-jspecify/badge.svg?branch=main)](https://coveralls.io/github/haisi/jackson-jspecify?branch=main)
 [![License](https://img.shields.io/github/license/haisi/jackson-jspecify)](LICENSE)
+
+Project website: <https://haisi.github.io/jackson-jspecify/>
 
 Runtime enforcement of [JSpecify](https://jspecify.dev) nullability for [Jackson 3](https://github.com/FasterXML/jackson).
 
@@ -151,7 +154,8 @@ is called out here rather than left as a silent gap — treat it as untested, no
 
 ## Contributing
 
-Issues and pull requests are welcome. See [RELEASING.md](RELEASING.md) for how versions are cut.
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). See
+[RELEASING.md](RELEASING.md) for how versions are cut.
 
 ## License
 

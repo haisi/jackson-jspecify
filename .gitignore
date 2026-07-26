@@ -9,3 +9,10 @@ target/
 .classpath
 .DS_Store
 *.log
+.flattened-pom.xml
+out/
+
+# Release secrets read by dryrun-release.sh - never commit these.
+.env
+private.asc
+public.asc
