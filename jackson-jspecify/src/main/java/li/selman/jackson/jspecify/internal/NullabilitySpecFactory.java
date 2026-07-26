@@ -36,28 +36,28 @@ final class NullabilitySpecFactory {
 
     NullabilitySpec create(AnnotatedType type) {
         boolean nullable = inspector.isNullable(type);
+        Class<?> rawType = AnnotatedTypes.rawClassOf(type);
 
         if (type instanceof AnnotatedArrayType arrayType) {
-            return new NullabilitySpec(
-                    nullable, Shape.ARRAY, List.of(create(arrayType.getAnnotatedGenericComponentType())));
+            AnnotatedType componentType = arrayType.getAnnotatedGenericComponentType();
+            return new NullabilitySpec(nullable, rawType, Shape.ARRAY, List.of(create(componentType)));
         }
 
         if (type instanceof AnnotatedParameterizedType parameterized) {
-            Class<?> rawType = AnnotatedTypes.rawClassOf(type);
             AnnotatedType[] typeArguments = parameterized.getAnnotatedActualTypeArguments();
 
             if (rawType == Optional.class && typeArguments.length == 1) {
-                return new NullabilitySpec(nullable, Shape.OPTIONAL, List.of(create(typeArguments[0])));
+                return new NullabilitySpec(nullable, rawType, Shape.OPTIONAL, List.of(create(typeArguments[0])));
             }
             if (Map.class.isAssignableFrom(rawType) && typeArguments.length == 2) {
                 return new NullabilitySpec(
-                        nullable, Shape.MAP, List.of(create(typeArguments[0]), create(typeArguments[1])));
+                        nullable, rawType, Shape.MAP, List.of(create(typeArguments[0]), create(typeArguments[1])));
             }
             if (Collection.class.isAssignableFrom(rawType) && typeArguments.length == 1) {
-                return new NullabilitySpec(nullable, Shape.COLLECTION, List.of(create(typeArguments[0])));
+                return new NullabilitySpec(nullable, rawType, Shape.COLLECTION, List.of(create(typeArguments[0])));
             }
         }
 
-        return NullabilitySpec.scalar(nullable);
+        return new NullabilitySpec(nullable, rawType, Shape.SCALAR, List.of());
     }
 }

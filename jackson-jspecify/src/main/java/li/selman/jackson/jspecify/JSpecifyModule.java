@@ -54,6 +54,6 @@ public final class JSpecifyModule extends JacksonModule {
     @Override
     public void setupModule(SetupContext context) {
         context.appendAnnotationIntrospector(new JSpecifyAnnotationIntrospector(inspector));
-        context.addDeserializerModifier(new JSpecifyValueDeserializerModifier());
+        context.addDeserializerModifier(new JSpecifyValueDeserializerModifier(inspector));
     }
 }

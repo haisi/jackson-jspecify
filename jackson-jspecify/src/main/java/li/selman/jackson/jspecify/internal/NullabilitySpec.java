@@ -21,7 +21,7 @@ import java.util.List;
  *       contain.
  * </ul>
  */
-record NullabilitySpec(boolean nullable, Shape shape, List<NullabilitySpec> typeArguments) {
+record NullabilitySpec(boolean nullable, Class<?> rawType, Shape shape, List<NullabilitySpec> typeArguments) {
 
     enum Shape {
         SCALAR,
@@ -29,9 +29,5 @@ record NullabilitySpec(boolean nullable, Shape shape, List<NullabilitySpec> type
         MAP,
         ARRAY,
         OPTIONAL
-    }
-
-    static NullabilitySpec scalar(boolean nullable) {
-        return new NullabilitySpec(nullable, Shape.SCALAR, List.of());
     }
 }
