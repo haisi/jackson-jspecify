@@ -15,6 +15,19 @@
   <description>Spring Boot autoconfiguration that registers jackson-jspecify with zero user configuration.</description>
   <url>https://github.com/haisi/jackson-jspecify/tree/main/jackson-jspecify-spring-boot-starter</url>
 
+  <!--
+    Repeated rather than inherited: Maven's default model inheritance appends this module's
+    artifactId to the parent's scm URLs (producing .git/jackson-jspecify-spring-boot-starter,
+    which is not a real URL) unless the child defines its own. Same values as the parent's <scm>,
+    just not derived.
+  -->
+  <scm>
+    <connection>scm:git:git://github.com/haisi/jackson-jspecify.git</connection>
+    <developerConnection>scm:git:ssh://git@github.com/haisi/jackson-jspecify.git</developerConnection>
+    <tag>HEAD</tag>
+    <url>https://github.com/haisi/jackson-jspecify</url>
+  </scm>
+
   <dependencies>
     <dependency>
       <groupId>li.selman.jackson-jspecify</groupId>

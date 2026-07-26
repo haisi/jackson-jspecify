@@ -65,7 +65,8 @@
     <error-prone-core.version>2.50.0</error-prone-core.version>
     <!-- Property through which additional Error Prone flags can be appended without editing this file. -->
     <error-prone.patch-args/>
-    <jackson-bom.version>3.2.1</jackson-bom.version>
+    <jackson-annotations.version>2.22</jackson-annotations.version>
+    <jackson.version>3.2.1</jackson.version>
     <jacoco-maven-plugin.version>0.8.15</jacoco-maven-plugin.version>
 
     <jspecify.version>1.0.0</jspecify.version>
@@ -104,21 +105,10 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
-
-      <!--
-        Import the official Jackson BOM (rather than pinning jackson-databind,
-        jackson-core, and jackson-annotations individually) so the three stay in the
-        combination Jackson itself tested and released together. jackson-annotations
-        keeps its Jackson 2.x groupId/version line even under Jackson 3; hand-pinning
-        it separately drifted out of sync with jackson-databind 3.2.1's expectations.
-        Declared before spring-boot-dependencies so these versions win on conflict.
-      -->
       <dependency>
-        <groupId>tools.jackson</groupId>
-        <artifactId>jackson-bom</artifactId>
-        <version>${jackson-bom.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-annotations</artifactId>
+        <version>${jackson-annotations.version}</version>
       </dependency>
       <dependency>
         <groupId>li.selman.jackson-jspecify</groupId>
@@ -130,6 +120,27 @@
         <groupId>org.jspecify</groupId>
         <artifactId>jspecify</artifactId>
         <version>${jspecify.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>${jackson.version}</version>
+      </dependency>
+
+      <!--
+        Pinned directly rather than via importing the tools.jackson:jackson-bom: imported-BOM
+        ordering turned out not to be reliable protection against spring-boot-dependencies, which
+        bundles its own (older) Jackson 3 version - despite jackson-bom being imported first,
+        spring-boot-dependencies' entries won in the merged dependencyManagement (confirmed via
+        `mvn dependency:tree`, which showed 3.1.4/2.21 - Spring Boot's bundled version - instead of
+        the 3.2.1/2.22 combination Jackson itself tested and released together). A direct
+        dependencyManagement entry in this POM always wins over anything pulled in through an
+        imported BOM, regardless of import order, so that's what pins these three instead.
+      -->
+      <dependency>
+        <groupId>tools.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>${jackson.version}</version>
       </dependency>
 
       <dependency>
@@ -497,6 +508,40 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-source-plugin</artifactId>
+          </plugin>
+          <plugin>
+            <!--
+            Each child module's own pom.xml only has a <parent> reference - license, developers,
+            scm, and dependency versions all live in the parent POM and are resolved in memory by
+            Maven, never repeated in the child file on disk. Maven Central's Publisher Portal
+            validates the raw deployed POM file, not Maven's resolved model, so without this the
+            portal rejects every module with "License/SCM/Developers information is missing" and
+            "Dependency version information is missing" (even though `mvn` itself resolves all of
+            it fine). This plugin generates a self-contained .flattened-pom.xml per module with
+            everything inlined, and Maven installs/deploys that instead of the original pom.xml.
+            -->
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>flatten-maven-plugin</artifactId>
+            <version>1.8.0</version>
+            <configuration>
+              <flattenMode>ossrh</flattenMode>
+            </configuration>
+            <executions>
+              <execution>
+                <id>flatten</id>
+                <goals>
+                  <goal>flatten</goal>
+                </goals>
+                <phase>process-resources</phase>
+              </execution>
+              <execution>
+                <id>flatten.clean</id>
+                <goals>
+                  <goal>clean</goal>
+                </goals>
+                <phase>clean</phase>
+              </execution>
+            </executions>
           </plugin>
         </plugins>
       </build>
