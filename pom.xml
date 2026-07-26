@@ -58,8 +58,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
     <jspecify.version>1.0.0</jspecify.version>
-    <jackson.version>3.2.1</jackson.version>
-    <jackson-annotations.version>2.20</jackson-annotations.version>
+    <jackson-bom.version>3.2.1</jackson-bom.version>
     <spring-boot.version>4.1.0</spring-boot.version>
     <junit.version>6.1.2</junit.version>
     <assertj.version>3.27.3</assertj.version>
@@ -85,20 +84,20 @@
         <version>${jspecify.version}</version>
       </dependency>
 
+      <!--
+        Import the official Jackson BOM (rather than pinning jackson-databind,
+        jackson-core, and jackson-annotations individually) so the three stay in the
+        combination Jackson itself tested and released together. jackson-annotations
+        keeps its Jackson 2.x groupId/version line even under Jackson 3; hand-pinning
+        it separately drifted out of sync with jackson-databind 3.2.1's expectations.
+        Declared before spring-boot-dependencies so these versions win on conflict.
+      -->
       <dependency>
-        <groupId>tools.jackson.core</groupId>
-        <artifactId>jackson-databind</artifactId>
-        <version>${jackson.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>tools.jackson.core</groupId>
-        <artifactId>jackson-core</artifactId>
-        <version>${jackson.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.fasterxml.jackson.core</groupId>
-        <artifactId>jackson-annotations</artifactId>
-        <version>${jackson-annotations.version}</version>
+        <groupId>tools.jackson</groupId>
+        <artifactId>jackson-bom</artifactId>
+        <version>${jackson-bom.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
 
       <dependency>
